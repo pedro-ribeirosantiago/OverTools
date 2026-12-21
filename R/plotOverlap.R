@@ -9,6 +9,28 @@
 #' Non-overlapping nodes are coloured by their community and nodes in no
 #' community are white. Edge width increases with the absolute partial
 #' correlation; positive edges are blue and negative edges are red by default.
+#'
+#' By default (\code{layout = "clustered"}), the nodes are placed with the
+#' force model for clustered graphs of Eades and Huang (2000), using the spring
+#' layout (Fruchterman & Reingold, 1991) of the function \code{qgraph()} from
+#' the qgraph package. The model has three types of spring: internal springs
+#' (edges within a community), which are stronger than external springs (edges
+#' between communities), and virtual springs, which join each node to a virtual
+#' node of its community and hold the nodes of the community together. All
+#' nodes repel each other. Here, the internal springs are \code{internal} times
+#' the absolute partial correlations, and the virtual springs are
+#' \code{virtual} times the strongest absolute partial correlation; overlapping
+#' nodes have a virtual spring to each of their communities. The springs are
+#' only used to place the nodes; the plotted edges are the partial
+#' correlations in \code{W}. With \code{layout = "spring"}, the nodes are
+#' placed with the spring layout of \code{W}. Nodes that are too close are then
+#' pushed apart.
+#'
+#' With \code{reference}, each community is coloured as the community of the
+#' reference community assignment with which it shares most nodes (Jaccard
+#' index), so that the same communities have the same colours in plots of
+#' different community assignments (for example, Walktrap and WOS).
+#'
 #' The plot is a
 #' \pkg{ggplot2} object, which can be modified with \pkg{ggplot2} functions
 #' (for example, \code{+ ggplot2::theme(legend.position = "right")} adds a
@@ -19,15 +41,29 @@
 #' @param communities List. Community assignment, with one character vector of
 #'   item names per community (for example, \code{communities} returned by
 #'   \code{\link{WOS}} or \code{\link{WalkOv}})
-#' @param layout Matrix. Node coordinates, with two columns and one row per
-#'   node in the order of \code{rownames(W)}. Defaults to the spring layout
-#'   (Fruchterman & Reingold, 1991), using the function \code{qgraph()} from
-#'   the qgraph package
+#' @param layout Character (length = 1) or matrix. \code{"clustered"} for the
+#'   force model for clustered graphs (Eades & Huang, 2000), \code{"spring"}
+#'   for the spring layout (Fruchterman & Reingold, 1991), or a matrix of node
+#'   coordinates, with two columns and one row per node in the order of
+#'   \code{rownames(W)}. Defaults to \code{"clustered"}
+#' @param internal Numeric (length = 1). Strength of the internal springs
+#'   (edges within communities) relative to the external springs (edges
+#'   between communities), at least 1. Used with \code{layout = "clustered"}.
+#'   Defaults to \code{2}
+#' @param virtual Numeric (length = 1). Strength of the virtual springs
+#'   (between each node and the virtual node of its community) as a proportion
+#'   of the strongest absolute partial correlation. Used with
+#'   \code{layout = "clustered"}. Defaults to \code{0.5}
 #' @param labels Character. Node labels. Defaults to \code{rownames(W)}
-#' @param colors Character. One colour per community. Defaults to the
+#' @param colors Character. One colour per community (or, with
+#'   \code{reference}, per community of \code{reference}). Defaults to the
 #'   colour-blind safe Okabe-Ito palette for up to seven
 #'   communities, and the \code{"Set 2"} palette of
 #'   \code{grDevices::hcl.colors()} otherwise
+#' @param reference List. Community assignment to which the colours are
+#'   matched, with one character vector of item names per community (for
+#'   example, \code{walktrap} returned by \code{\link{WOS}}). Defaults to
+#'   \code{NULL} (no matching)
 #' @param node.size Numeric (length = 1). Node radius as a proportion of the
 #'   plot width. Defaults to a size based on the number of nodes
 #' @param label.cex Numeric (length = 1). Size of the node labels, before any
@@ -65,6 +101,11 @@
 #'   Adrian Quintero <adrianquintero987 at hotmail.com>
 #'
 #' @references
+#' \emph{Force model for clustered graphs} \cr
+#' Eades, P., & Huang, M. L. (2000). Navigating clustered graphs using
+#' force-directed methods. \emph{Journal of Graph Algorithms and Applications},
+#' \emph{4}(3), 157--181.
+#'
 #' \emph{Fruchterman-Reingold algorithm} \cr
 #' Fruchterman, T. M. J., & Reingold, E. M. (1991). Graph drawing by
 #' force-directed placement. \emph{Software: Practice and Experience},
@@ -85,6 +126,10 @@
 #' # Plot with edge weights
 #' plotOverlap(fit$network, fit$communities, edge.labels = TRUE)
 #'
+#' # Plot the Walktrap and WOS community assignments with matching colours
+#' plotOverlap(fit$network, fit$walktrap)
+#' plotOverlap(fit$network, fit$communities, reference = fit$walktrap)
+#'
 #' @examplesIf requireNamespace("lavaan", quietly = TRUE)
 #' # Load data
 #' X <- lavaan::HolzingerSwineford1939[, paste0("x", 1:9)]
@@ -103,13 +148,16 @@
 #'            "quiet", "still", "happy", "content", "sad", "blue")
 #' X <- psychTools::msq[, items]
 #'
+#' \donttest{
 #' # Estimate WOS
 #' fit <- WOS(X, plot = FALSE)
 #'
 #' # Plot the WOS community assignment
 #' plotOverlap(fit$network, fit$communities)
+#' }
 #' @export
-plotOverlap <- function(W, communities, layout = NULL, labels = rownames(W), colors = NULL,
+plotOverlap <- function(W, communities, layout = "clustered", internal = 2, virtual = 0.5,
+                        labels = rownames(W), colors = NULL, reference = NULL,
                         node.size = NULL, label.cex = 1, label.length = 5,
                         label.equal = TRUE, edge.width = 5,
                         positive = "#2E6FAD", negative = "#C0392B", fade = TRUE,
@@ -140,12 +188,33 @@ plotOverlap <- function(W, communities, layout = NULL, labels = rownames(W), col
   if (!is.list(communities) || !all(unlist(communities) %in% nodes)) {
     stop("communities must be a list of node names from rownames(W).")
   }
+  if (!is.numeric(internal) || length(internal) != 1L || !is.finite(internal) || internal < 1) {
+    stop("internal must be a number of at least 1.")
+  }
+  if (!is.numeric(virtual) || length(virtual) != 1L || !is.finite(virtual) || virtual < 0) {
+    stop("virtual must be a nonnegative number.")
+  }
+  if (is.character(layout) && !(length(layout) == 1L && layout %in% c("clustered", "spring"))) {
+    stop("layout must be \"clustered\", \"spring\" or a matrix of node coordinates.")
+  }
   K <- length(communities)
   community_names <- if (is.null(names(communities))) as.character(seq_len(K)) else names(communities)
+  membership <- vapply(communities, function(g) nodes %in% g, logical(p))
+  if (!is.matrix(membership)) membership <- matrix(membership, nrow = p)
+  if (!is.null(reference)) {
+    if (!is.list(reference) || !all(unlist(reference) %in% nodes)) {
+      stop("reference must be a list of node names from rownames(W).")
+    }
+    colors <- match_colors(communities, reference, colors)
+  }
   if (is.null(colors)) colors <- community_colors(K)
   if (length(colors) < K) stop("Supply at least one colour per community.")
   colors <- stats::setNames(colors[seq_len(K)], community_names)
-  if (is.null(layout)) layout <- network_layout(W)
+  if (identical(layout, "clustered")) {
+    layout <- clustered_layout(W, membership, internal, virtual)
+  } else if (identical(layout, "spring")) {
+    layout <- qgraph::qgraph(W, layout = "spring", DoNotPlot = TRUE)$layout
+  }
   layout <- as.matrix(layout)
   if (nrow(layout) != p || ncol(layout) != 2L) stop("layout must have one row per node and two columns.")
   if (is.null(node.size)) node.size <- min(.075, .32 / sqrt(p))
@@ -185,8 +254,6 @@ plotOverlap <- function(W, communities, layout = NULL, labels = rownames(W), col
 
   # Nodes: circles for one community, equal slices for several (starting at
   # the top and going clockwise, so two communities give left and right halves).
-  membership <- vapply(communities, function(g) nodes %in% g, logical(p))
-  if (!is.matrix(membership)) membership <- matrix(membership, nrow = p)
   theta <- seq(0, 2 * pi, length.out = 121)
   slices <- list()
   lines <- list()
@@ -271,14 +338,16 @@ plotOverlap <- function(W, communities, layout = NULL, labels = rownames(W), col
                          expand = FALSE) +
     ggplot2::labs(title = main) +
     ggplot2::theme_void() +
-    ggplot2::theme(plot.title = ggplot2::element_text(hjust = .5), legend.position = "none",
+    ggplot2::theme(plot.title = ggplot2::element_text(hjust = .5, margin = ggplot2::margin(b = 12)),
+                   legend.position = "none",
                    plot.margin = ggplot2::margin(5, 5, 5, 5))
 }
 
 # Pushes apart nodes closer than 2.2 radii (a small gap between nodes), keeping
-# the layout in the unit square; nodes that are not too close do not move. If
-# the nodes cannot be separated, the radius is reduced instead.
-separate_nodes <- function(xy, radius, gap = 2.2, iterations = 500L) {
+# them inside the unit square; nodes that are not too close do not move. The
+# layout is not rescaled, so crowded areas can expand into empty space. If the
+# nodes cannot be separated, the radius is reduced instead.
+separate_nodes <- function(xy, radius, gap = 2.2, iterations = 2000L) {
   p <- nrow(xy)
   if (p < 2L) return(list(xy = xy, radius = radius))
   target <- gap * radius
@@ -295,11 +364,8 @@ separate_nodes <- function(xy, radius, gap = 2.2, iterations = 500L) {
     d[same] <- abs(dx[same])
     push <- (target - d) / 2
     push[push < 0] <- 0
-    xy[, 1] <- xy[, 1] + rowSums(push * dx / d)
-    xy[, 2] <- xy[, 2] + rowSums(push * dy / d)
-    span <- apply(xy, 2, function(x) diff(range(x)))
-    span[span == 0] <- 1
-    xy <- sweep(sweep(xy, 2, apply(xy, 2, min)), 2, span, "/")
+    xy[, 1] <- pmin(1, pmax(0, xy[, 1] + rowSums(push * dx / d)))
+    xy[, 2] <- pmin(1, pmax(0, xy[, 2] + rowSums(push * dy / d)))
   }
   d <- as.matrix(stats::dist(xy))
   diag(d) <- Inf
@@ -386,6 +452,48 @@ community_colors <- function(K) {
   grDevices::hcl.colors(K, "Set 2")
 }
 
-network_layout <- function(W) {
-  qgraph::qgraph(W, layout = "spring", DoNotPlot = TRUE)$layout
+# Colours of a community assignment matched to a reference community
+# assignment: each community takes the colour of the reference community with
+# which it shares most nodes (Jaccard index, matched in decreasing order);
+# communities without a match take colours not used by the reference.
+match_colors <- function(communities, reference, colors = NULL) {
+  K <- length(communities)
+  R <- length(reference)
+  if (is.null(colors)) colors <- community_colors(R)
+  if (length(colors) < R) stop("Supply at least one colour per community of reference.")
+  colors <- colors[seq_len(R)]
+  jaccard <- matrix(0, K, R)
+  for (i in seq_len(K)) for (j in seq_len(R)) {
+    jaccard[i, j] <- length(intersect(communities[[i]], reference[[j]])) /
+      max(1, length(union(communities[[i]], reference[[j]])))
+  }
+  matched <- rep(NA_character_, K)
+  while (any(jaccard > 0)) {
+    best <- which(jaccard == max(jaccard), arr.ind = TRUE)[1L, ]
+    matched[best[1L]] <- colors[best[2L]]
+    jaccard[best[1L], ] <- 0
+    jaccard[, best[2L]] <- 0
+  }
+  spare <- setdiff(c(community_colors(7L), grDevices::hcl.colors(K + R, "Set 2")), colors)
+  matched[is.na(matched)] <- spare[seq_len(sum(is.na(matched)))]
+  matched
+}
+
+# Force model for clustered graphs (Eades & Huang, 2000), run with the spring
+# layout of qgraph: internal springs (edges within a community) are `internal`
+# times stronger than external springs (edges between communities), and each
+# node has a virtual spring (`virtual` times the strongest edge) to a virtual
+# node of each of its communities. The virtual nodes are removed from the
+# returned layout.
+clustered_layout <- function(W, membership, internal = 2, virtual = 0.5) {
+  p <- nrow(W)
+  K <- ncol(membership)
+  A <- abs(W)
+  same <- (membership %*% t(membership)) > 0
+  A[same] <- A[same] * internal
+  diag(A) <- 0
+  V <- membership * virtual * max(abs(W))
+  A <- rbind(cbind(A, V), cbind(t(V), matrix(0, K, K)))
+  layout <- qgraph::qgraph(A, layout = "spring", DoNotPlot = TRUE)$layout
+  layout[seq_len(p), , drop = FALSE]
 }

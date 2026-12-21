@@ -8,8 +8,8 @@ a single community. OverTools detects overlapping communities in psychological
 networks:
 
 - `WOS()` implements the **Walktrap-Guided Overlap Search**, which searches for
-  the community assignment that maximises the Overlap-Reward Modularity from an
-  initial Walktrap community assignment.
+  a community assignment intending to maximise the Overlap-Reward Modularity
+  from an initial Walktrap community assignment.
 - `Qorm()` computes the **Overlap-Reward Modularity** (Q<sub>ORM</sub>), which
   extends the traditional modularity with a reward given when items strongly
   associated with one or more secondary communities are considered overlapping.
@@ -85,7 +85,7 @@ To cite the Overlap-Reward Modularity (Q<sub>ORM</sub>) or the Walktrap-Guided O
 > Santiago, P. H. R., Sawyer, A., Quintero, A., & Jamieson, L. (2026).
 > Development of the Walktrap-Guided Overlap Search for overlapping community
 > detection in psychological networks: a Monte Carlo simulation study.
-> *PsyArXiv*.
+> *PsyArXiv*. https://www.psyarxiv.org/preprint/s5cuw/v1
 
 To cite the Walktrap with overlapping symptoms (Walk-Ov) algorithm:
 

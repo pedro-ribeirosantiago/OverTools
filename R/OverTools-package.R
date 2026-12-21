@@ -8,8 +8,8 @@
 #' extends the traditional modularity with a reward given when items that are
 #' strongly (conditionally) associated with one or more secondary communities
 #' are considered overlapping. The Walktrap-Guided Overlap Search (WOS) detects
-#' overlapping communities by searching for the community assignment that
-#' maximises \eqn{Q_{ORM}} from an initial Walktrap community assignment. The
+#' overlapping communities by searching for a community assignment intending
+#' to maximise \eqn{Q_{ORM}} from an initial Walktrap community assignment. The
 #' Walktrap with overlapping symptoms (Walk-Ov) algorithm considers items
 #' overlapping when their network loadings on secondary communities are above
 #' a cut-off. Networks with overlapping communities can be plotted with the
@@ -29,7 +29,7 @@
 #' Santiago, P. H. R., Sawyer, A., Quintero, A., & Jamieson, L. (2026).
 #' Development of the Walktrap-Guided Overlap Search for overlapping community
 #' detection in psychological networks: a Monte Carlo simulation study.
-#' \emph{PsyArXiv}. \cr
+#' \emph{PsyArXiv}. \url{https://www.psyarxiv.org/preprint/s5cuw/v1} \cr
 #' # Related functions: \code{\link{Qorm}}, \code{\link{WalkOv}}, and
 #' \code{\link{WOS}}
 #'

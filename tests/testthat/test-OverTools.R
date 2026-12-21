@@ -135,6 +135,53 @@ test_that("plotOverlap draws community assignments with and without overlap", {
   expect_error(plotOverlap(W, list(paste0("V", 1:4)), layout = layout[1:3, ]), "layout")
 })
 
+test_that("plotOverlap matches colours to a reference community assignment", {
+  W <- population_network()
+  walktrap <- list(paste0("V", 1:4), paste0("V", 5:8))
+  reference <- community_colors(2)
+  # The same communities in another order keep their colours.
+  expect_equal(match_colors(rev(walktrap), walktrap), rev(reference))
+  # Communities are matched by the nodes they share, also with overlap.
+  wos <- list(c("V5", "V6", "V7", "V8", "V4"), c("V1", "V2", "V3", "V4"))
+  expect_equal(match_colors(wos, walktrap), rev(reference))
+  # A community with no match takes a colour not used by the reference.
+  split <- list(paste0("V", 1:4), paste0("V", 5:6), paste0("V", 7:8))
+  extra <- match_colors(split, walktrap)
+  expect_equal(extra[1], reference[1])
+  expect_false(extra[3] %in% reference && extra[2] %in% reference)
+  expect_false(anyDuplicated(extra) > 0)
+  expect_s3_class(plotOverlap(W, rev(walktrap), reference = walktrap), "ggplot")
+  expect_error(plotOverlap(W, walktrap, reference = list("V9")), "reference")
+})
+
+test_that("plotOverlap places communities together with the clustered layout", {
+  W <- population_network()
+  C <- list(paste0("V", 1:4), paste0("V", 4:8))
+  for (layout in c("clustered", "spring")) {
+    xy <- as.matrix(plotOverlap(W, C, layout = layout)$data[, c("x", "y")])
+    expect_equal(dim(xy), c(8L, 2L))
+    expect_true(all(is.finite(xy) & xy >= 0 & xy <= 1))
+  }
+  # Virtual nodes are removed: one row per node of W.
+  membership <- vapply(C, function(g) rownames(W) %in% g, logical(8))
+  expect_equal(dim(clustered_layout(W, membership)), c(8L, 2L))
+  # Two communities joined by many weak edges are placed further apart.
+  set.seed(3)
+  W2 <- matrix(runif(144, .05, .15), 12, dimnames = list(paste0("V", 1:12), paste0("V", 1:12)))
+  W2[1:6, 1:6] <- W2[1:6, 1:6] + .15; W2[7:12, 7:12] <- W2[7:12, 7:12] + .15
+  W2 <- (W2 + t(W2)) / 2; diag(W2) <- 0
+  C2 <- list(paste0("V", 1:6), paste0("V", 7:12))
+  same <- outer(1:12, 1:12, function(i, j) (i <= 6) == (j <= 6))
+  separation <- function(xy) { d <- as.matrix(dist(xy)); u <- upper.tri(d)
+    mean(d[same & u]) / mean(d[!same & u]) }
+  spring <- as.matrix(plotOverlap(W2, C2, layout = "spring")$data[, c("x", "y")])
+  clustered <- as.matrix(plotOverlap(W2, C2)$data[, c("x", "y")])
+  expect_lt(separation(clustered), separation(spring))
+  expect_error(plotOverlap(W, C, internal = 0.5), "internal")
+  expect_error(plotOverlap(W, C, virtual = -1), "virtual")
+  expect_error(plotOverlap(W, C, layout = "circle"), "layout")
+})
+
 test_that("The C++ Qorm equals the R Qorm", {
   set.seed(1)
   n <- 16L

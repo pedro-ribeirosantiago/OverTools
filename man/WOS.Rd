@@ -36,7 +36,7 @@ Returns a list (printed as a summary) containing:
 }
 \description{
 Detects overlapping communities in psychological networks by searching for
-the community assignment that maximises the Overlap-Reward Modularity
+a community assignment intending to maximise the Overlap-Reward Modularity
 (\eqn{Q_{ORM}}; \code{\link{Qorm}}) from an initial Walktrap community
 assignment (Santiago et al., 2026).
 }
@@ -55,8 +55,8 @@ Walktrap algorithm (Pons & Latapy, 2006) using the function
 \code{cluster_walktrap()} from the igraph package.
 
 Starting from the Walktrap community assignment, the WOS
-searches for the community assignment that maximises \eqn{Q_{ORM}} with a
-variable neighbourhood search. The search alternates between a greedy local
+searches for a community assignment intending to maximise \eqn{Q_{ORM}}
+with a variable neighbourhood search. The search alternates between a greedy local
 modularity search (which only accepts increases in \eqn{Q_{ORM}}) and a
 random perturbation phase (which also temporarily accepts decreases). It is
 followed by a split-and-search approach, which splits large communities and
@@ -84,11 +84,13 @@ items <- c("active", "alert", "aroused", "energetic", "wakeful", "vigorous",
            "quiet", "still", "happy", "content", "sad", "blue")
 X <- psychTools::msq[, items]
 
+\donttest{
 # Estimate WOS
 fit <- WOS(X)
 
 # Community assignment
 fit$communities
+}
 \dontshow{\}) # examplesIf}
 }
 \references{
@@ -96,7 +98,7 @@ fit$communities
 Santiago, P. H. R., Sawyer, A., Quintero, A., & Jamieson, L. (2026).
 Development of the Walktrap-Guided Overlap Search for overlapping community
 detection in psychological networks: a Monte Carlo simulation study.
-\emph{PsyArXiv}.
+\emph{PsyArXiv}. \url{https://www.psyarxiv.org/preprint/s5cuw/v1}
 
 \emph{Partial correlation networks} \cr
 Epskamp, S., & Fried, E. I. (2018). A tutorial on regularized partial

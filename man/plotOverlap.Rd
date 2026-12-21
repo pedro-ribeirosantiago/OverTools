@@ -7,9 +7,12 @@
 plotOverlap(
   W,
   communities,
-  layout = NULL,
+  layout = "clustered",
+  internal = 2,
+  virtual = 0.5,
   labels = rownames(W),
   colors = NULL,
+  reference = NULL,
   node.size = NULL,
   label.cex = 1,
   label.length = 5,
@@ -32,17 +35,34 @@ and column names}
 item names per community (for example, \code{communities} returned by
 \code{\link{WOS}} or \code{\link{WalkOv}})}
 
-\item{layout}{Matrix. Node coordinates, with two columns and one row per
-node in the order of \code{rownames(W)}. Defaults to the spring layout
-(Fruchterman & Reingold, 1991), using the function \code{qgraph()} from
-the qgraph package}
+\item{layout}{Character (length = 1) or matrix. \code{"clustered"} for the
+force model for clustered graphs (Eades & Huang, 2000), \code{"spring"}
+for the spring layout (Fruchterman & Reingold, 1991), or a matrix of node
+coordinates, with two columns and one row per node in the order of
+\code{rownames(W)}. Defaults to \code{"clustered"}}
+
+\item{internal}{Numeric (length = 1). Strength of the internal springs
+(edges within communities) relative to the external springs (edges
+between communities), at least 1. Used with \code{layout = "clustered"}.
+Defaults to \code{2}}
+
+\item{virtual}{Numeric (length = 1). Strength of the virtual springs
+(between each node and the virtual node of its community) as a proportion
+of the strongest absolute partial correlation. Used with
+\code{layout = "clustered"}. Defaults to \code{0.5}}
 
 \item{labels}{Character. Node labels. Defaults to \code{rownames(W)}}
 
-\item{colors}{Character. One colour per community. Defaults to the
+\item{colors}{Character. One colour per community (or, with
+\code{reference}, per community of \code{reference}). Defaults to the
 colour-blind safe Okabe-Ito palette for up to seven
 communities, and the \code{"Set 2"} palette of
 \code{grDevices::hcl.colors()} otherwise}
+
+\item{reference}{List. Community assignment to which the colours are
+matched, with one character vector of item names per community (for
+example, \code{walktrap} returned by \code{\link{WOS}}). Defaults to
+\code{NULL} (no matching)}
 
 \item{node.size}{Numeric (length = 1). Node radius as a proportion of the
 plot width. Defaults to a size based on the number of nodes}
@@ -97,6 +117,28 @@ slices, one for each of their communities.
 Non-overlapping nodes are coloured by their community and nodes in no
 community are white. Edge width increases with the absolute partial
 correlation; positive edges are blue and negative edges are red by default.
+
+By default (\code{layout = "clustered"}), the nodes are placed with the
+force model for clustered graphs of Eades and Huang (2000), using the spring
+layout (Fruchterman & Reingold, 1991) of the function \code{qgraph()} from
+the qgraph package. The model has three types of spring: internal springs
+(edges within a community), which are stronger than external springs (edges
+between communities), and virtual springs, which join each node to a virtual
+node of its community and hold the nodes of the community together. All
+nodes repel each other. Here, the internal springs are \code{internal} times
+the absolute partial correlations, and the virtual springs are
+\code{virtual} times the strongest absolute partial correlation; overlapping
+nodes have a virtual spring to each of their communities. The springs are
+only used to place the nodes; the plotted edges are the partial
+correlations in \code{W}. With \code{layout = "spring"}, the nodes are
+placed with the spring layout of \code{W}. Nodes that are too close are then
+pushed apart.
+
+With \code{reference}, each community is coloured as the community of the
+reference community assignment with which it shares most nodes (Jaccard
+index), so that the same communities have the same colours in plots of
+different community assignments (for example, Walktrap and WOS).
+
 The plot is a
 \pkg{ggplot2} object, which can be modified with \pkg{ggplot2} functions
 (for example, \code{+ ggplot2::theme(legend.position = "right")} adds a
@@ -117,6 +159,10 @@ fit <- WOS(X, plot = FALSE)
 # Plot with edge weights
 plotOverlap(fit$network, fit$communities, edge.labels = TRUE)
 
+# Plot the Walktrap and WOS community assignments with matching colours
+plotOverlap(fit$network, fit$walktrap)
+plotOverlap(fit$network, fit$communities, reference = fit$walktrap)
+
 \dontshow{if (requireNamespace("lavaan", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 # Load data
 X <- lavaan::HolzingerSwineford1939[, paste0("x", 1:9)]
@@ -135,14 +181,21 @@ items <- c("active", "alert", "aroused", "energetic", "wakeful", "vigorous",
            "quiet", "still", "happy", "content", "sad", "blue")
 X <- psychTools::msq[, items]
 
+\donttest{
 # Estimate WOS
 fit <- WOS(X, plot = FALSE)
 
 # Plot the WOS community assignment
 plotOverlap(fit$network, fit$communities)
+}
 \dontshow{\}) # examplesIf}
 }
 \references{
+\emph{Force model for clustered graphs} \cr
+Eades, P., & Huang, M. L. (2000). Navigating clustered graphs using
+force-directed methods. \emph{Journal of Graph Algorithms and Applications},
+\emph{4}(3), 157--181.
+
 \emph{Fruchterman-Reingold algorithm} \cr
 Fruchterman, T. M. J., & Reingold, E. M. (1991). Graph drawing by
 force-directed placement. \emph{Software: Practice and Experience},

@@ -1,15 +1,17 @@
 bibentry(
-  bibtype = "Article",
+  bibtype = "Misc",
   header = "To cite the Overlap-Reward Modularity or the Walktrap-Guided Overlap Search, please use:",
   title = "Development of the Walktrap-Guided Overlap Search for overlapping community detection in psychological networks: a Monte Carlo simulation study",
   author = c(person("Pedro Henrique Ribeiro", "Santiago"), person("Alyssa", "Sawyer"),
              person("Adrian", "Quintero"), person("Lisa", "Jamieson")),
-  journal = "PsyArXiv",
+  howpublished = "PsyArXiv",
   year = "2026",
+  url = "https://www.psyarxiv.org/preprint/s5cuw/v1",
   textVersion = paste(
     "Santiago, P. H. R., Sawyer, A., Quintero, A., & Jamieson, L. (2026).",
     "Development of the Walktrap-Guided Overlap Search for overlapping community",
-    "detection in psychological networks: a Monte Carlo simulation study. PsyArXiv.")
+    "detection in psychological networks: a Monte Carlo simulation study. PsyArXiv.",
+    "https://www.psyarxiv.org/preprint/s5cuw/v1")
 )
 
 bibentry(

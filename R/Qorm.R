@@ -70,7 +70,7 @@ qorm_settings <- function() list(tau = qorm_tau, lambda = qorm_lambda)
 #' Santiago, P. H. R., Sawyer, A., Quintero, A., & Jamieson, L. (2026).
 #' Development of the Walktrap-Guided Overlap Search for overlapping community
 #' detection in psychological networks: a Monte Carlo simulation study.
-#' \emph{PsyArXiv}.
+#' \emph{PsyArXiv}. \url{https://www.psyarxiv.org/preprint/s5cuw/v1}
 #'
 #' \emph{Partial correlation networks} \cr
 #' Epskamp, S., & Fried, E. I. (2018). A tutorial on regularized partial

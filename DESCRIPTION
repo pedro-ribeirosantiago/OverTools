@@ -11,17 +11,17 @@ Description: Implements overlapping community detection for psychological
     networks. Psychological items (e.g., symptoms) are often associated with
     more than one construct, but traditional community detection algorithms
     assign each item to a single community. The Overlap-Reward Modularity
-    ('Qorm()') extends the traditional modularity with a reward given when
+    (Qorm()) extends the traditional modularity with a reward given when
     items that are strongly (conditionally) associated with one or more
     secondary communities are considered overlapping. The Walktrap-Guided
-    Overlap Search ('WOS()') detects overlapping communities by searching for
-    the community assignment that maximises the Overlap-Reward Modularity from
-    an initial Walktrap community assignment. The Walktrap with overlapping
-    symptoms algorithm ('WalkOv()'; Santiago et al., 2024
+    Overlap Search (WOS()) detects overlapping communities by searching for
+    a community assignment intending to maximise the Overlap-Reward
+    Modularity from an initial Walktrap community assignment. The Walktrap
+    with overlapping symptoms algorithm (WalkOv(); Santiago et al. (2024)
     <doi:10.3758/s13428-024-02415-2>) considers items overlapping when their
     network loadings on secondary communities are above 0.20. Networks
-    with overlapping communities can be plotted with 'plotOverlap()'.
-    Following Exploratory Graph Analysis (Golino & Epskamp, 2017
+    with overlapping communities can be plotted with plotOverlap().
+    Following Exploratory Graph Analysis (Golino and Epskamp (2017)
     <doi:10.1371/journal.pone.0174035>), correlation matrices are
     computed with 'EGAnet' and partial correlation networks are
     estimated using the graphical LASSO with extended Bayesian
@@ -30,6 +30,8 @@ Description: Implements overlapping community detection for psychological
     community detection with the Walktrap algorithm in 'igraph'.
     Network loadings are computed with 'EGAnet'.
 License: GPL (>= 3)
+URL: https://github.com/pedro-ribeirosantiago/OverTools
+BugReports: https://github.com/pedro-ribeirosantiago/OverTools/issues
 Encoding: UTF-8
 Depends: R (>= 4.1)
 Imports: EGAnet (>= 2.0.0), ggplot2 (>= 3.5.0), grDevices, grid, igraph, qgraph, Rcpp, stats

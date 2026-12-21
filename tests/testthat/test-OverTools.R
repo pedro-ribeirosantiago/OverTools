@@ -114,6 +114,59 @@ test_that("WalkOv returns the Walktrap community assignment plus loading-based o
   expect_equal(sort(unique(unlist(fit$communities))), sort(colnames(X)))
 })
 
+test_that("WOS and WalkOv accept a correlation matrix with the sample size", {
+  X <- two_factor_data()
+  R <- cor(X)
+  set.seed(1); walkov_data <- WalkOv(X, plot = FALSE)
+  set.seed(1); walkov_cor <- WalkOv(R, n = nrow(X), plot = FALSE)
+  expect_equal(walkov_cor$network, walkov_data$network)
+  expect_equal(walkov_cor$communities, walkov_data$communities)
+  set.seed(1); wos_data <- WOS(X, plot = FALSE)
+  set.seed(1); wos_cor <- WOS(as.data.frame(R), n = nrow(X), plot = FALSE)
+  expect_equal(wos_cor$communities, wos_data$communities)
+  expect_equal(wos_cor$Qorm, wos_data$Qorm)
+  expect_error(WalkOv(R, plot = FALSE), "sample size n")
+  expect_error(WOS(R, n = NA, plot = FALSE), "sample size n")
+  expect_error(WalkOv(unname(R), n = nrow(X), plot = FALSE), "column names")
+  expect_error(WalkOv(X, n = 100, plot = FALSE), "Omit n")
+})
+
+test_that("supplied correlation matrices never fall back to item responses", {
+  R <- cor(two_factor_data())
+  asymmetric <- R
+  asymmetric[1, 2] <- asymmetric[1, 2] + 1e-6
+  for (fit in list(WOS, WalkOv)) {
+    expect_error(fit(asymmetric, n = 600, plot = FALSE), "symmetric")
+    expect_error(fit(asymmetric, plot = FALSE), "sample size n")
+    expect_error(fit(R - diag(nrow(R)), n = 600, plot = FALSE), "diagonal")
+    expect_error(fit(replace(R, 2, NA), n = 600, plot = FALSE), "finite")
+    expect_error(fit(replace(R, 2, 1.1), n = 600, plot = FALSE), "between")
+    for (bad in list(1, 500.5, Inf, c(5, 6), "600", matrix(600))) {
+      expect_error(fit(R, n = bad, plot = FALSE), "sample size n")
+    }
+  }
+})
+
+test_that("correlation matrix labels identify the same items in the same order", {
+  R <- cor(two_factor_data())
+  columns_only <- R
+  rownames(columns_only) <- NULL
+  expect_equal(validate_correlation_matrix(columns_only), R)
+  expect_equal(validate_correlation_matrix(as.data.frame(columns_only)), R)
+  rownames(R) <- rev(colnames(R))
+  expect_error(WOS(R, n = 600, plot = FALSE), "same order")
+  expect_error(WalkOv(as.data.frame(R), n = 600, plot = FALSE), "same order")
+})
+
+test_that("singular and indefinite correlations fail before network estimation", {
+  R <- diag(3)
+  dimnames(R) <- list(letters[1:3], letters[1:3])
+  R[1, 2] <- R[2, 1] <- 1
+  expect_error(WOS(R, n = 600, plot = FALSE), "positive definite")
+  R[lower.tri(R)] <- R[upper.tri(R)] <- c(.9, .9, -.9)
+  expect_error(WalkOv(R, n = 600, plot = FALSE), "positive definite")
+})
+
 test_that("plotOverlap draws community assignments with and without overlap", {
   W <- population_network()
   layout <- cbind(c(0, 0, 1, 1, 2, 2, 3, 3), rep(0:1, 4))

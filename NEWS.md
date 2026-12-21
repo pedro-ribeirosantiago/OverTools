@@ -1,3 +1,8 @@
+# OverTools 0.2.0
+
+* `WOS()` and `WalkOv()` accept a correlation matrix of the items as `X`,
+  together with the sample size (`n`), instead of the item responses.
+
 # OverTools 0.1.0
 
 * Initial CRAN submission.

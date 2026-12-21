@@ -10,7 +10,9 @@
 #' @details
 #' The Pearson correlation is used as input for continuous data, and the
 #' polychoric correlation for ordinal and binary data, estimated using the
-#' function \code{auto.correlate()} from the EGAnet package. The network is estimated with the graphical LASSO
+#' function \code{auto.correlate()} from the EGAnet package. Alternatively, a correlation
+#' matrix can be supplied as \code{X}, together with the sample size
+#' (\code{n}). The network is estimated with the graphical LASSO
 #' (Friedman et al., 2008; Epskamp & Fried, 2018) using the function
 #' \code{EBICglasso()} from the qgraph package. Prior
 #' to community detection, a unidimensionality check is conducted with the
@@ -28,13 +30,19 @@
 #' al., 2024).
 #'
 #' @param X Matrix or data frame. Item responses (continuous, ordinal or
-#'   binary), with one column per item and the item names as column names
+#'   binary), with one column per item and the item names as column names,
+#'   or a correlation matrix of the items, with the item names as column names
+#'   (\code{n} is then required)
 #' @param cutoff Numeric (length = 1). Minimum absolute standardised network
 #'   loading for a node to be considered overlapping in a secondary community.
 #'   Defaults to \code{0.20}
 #' @param plot Boolean (length = 1). Whether to plot the network coloured by
 #'   the Walk-Ov community assignment with \code{\link{plotOverlap}}. Defaults
 #'   to \code{TRUE}
+#' @param n Sample size (a whole number of at least 2). Supplying \code{n}
+#'   specifies that \code{X} is a symmetric, positive definite correlation
+#'   matrix. If row names are supplied, they must match the column names in
+#'   order. Leave \code{n = NULL} for item responses.
 #'
 #' @return Returns a list (printed as a summary) containing:
 #' \item{communities}{Walk-Ov community assignment, with one character vector
@@ -103,6 +111,9 @@
 #' # Community assignment
 #' fit$communities
 #'
+#' # Estimate Walk-Ov from the correlation matrix
+#' fit <- WalkOv(cor(X), n = nrow(X))
+#'
 #' @examplesIf requireNamespace("psychTools", quietly = TRUE)
 #' # Load data (mood adjectives)
 #' items <- c("active", "alert", "aroused", "energetic", "wakeful", "vigorous",
@@ -117,12 +128,12 @@
 #' # Community assignment
 #' fit$communities
 #' @export
-WalkOv <- function(X, cutoff = 0.20, plot = TRUE) {
+WalkOv <- function(X, cutoff = 0.20, plot = TRUE, n = NULL) {
   if (!is.numeric(cutoff) || length(cutoff) != 1L || !is.finite(cutoff) || cutoff < 0) {
     stop("cutoff must be a finite, nonnegative number.")
   }
   if (!is.logical(plot) || length(plot) != 1L || is.na(plot)) stop("plot must be TRUE or FALSE.")
-  fit <- estimate_network(X)
+  fit <- estimate_network(X, n)
   W <- fit$network
   if (!any(W != 0)) {
     return(structure(list(communities = list(), walktrap = list(), network = W, loadings = NULL,

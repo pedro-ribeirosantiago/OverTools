@@ -1,7 +1,7 @@
 Package: OverTools
 Type: Package
 Title: Overlapping Communities in Psychological Networks
-Version: 0.1.0
+Version: 0.2.0
 Authors@R: c(
     person("Pedro Henrique", "Ribeiro Santiago", role = c("aut", "cre"),
            email = "pedro.ribeirosantiago@adelaide.edu.au"),

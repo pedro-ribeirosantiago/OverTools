@@ -4,11 +4,13 @@
 \alias{WOS}
 \title{Walktrap-Guided Overlap Search (WOS)}
 \usage{
-WOS(X, max_communities = 3, budget = 2500, seed = 1, plot = TRUE)
+WOS(X, max_communities = 3, budget = 2500, seed = 1, plot = TRUE, n = NULL)
 }
 \arguments{
 \item{X}{Matrix or data frame. Item responses (continuous, ordinal or
-binary), with one column per item and the item names as column names}
+binary), with one column per item and the item names as column names,
+or a correlation matrix of the items, with the item names as column names
+(\code{n} is then required)}
 
 \item{max_communities}{Numeric (length = 1). Maximum number of communities
 per item. Defaults to \code{3}}
@@ -22,6 +24,11 @@ results are reproducible. Defaults to \code{1}}
 \item{plot}{Boolean (length = 1). Whether to plot the network coloured by
 the WOS community assignment with \code{\link{plotOverlap}}. Defaults to
 \code{TRUE}}
+
+\item{n}{Sample size (a whole number of at least 2). Supplying \code{n}
+specifies that \code{X} is a symmetric, positive definite correlation
+matrix. If row names are supplied, they must match the column names in
+order. Leave \code{n = NULL} for item responses.}
 }
 \value{
 Returns a list (printed as a summary) containing:
@@ -43,7 +50,9 @@ assignment (Santiago et al., 2026).
 \details{
 The Pearson correlation is used as input for continuous data, and the
 polychoric correlation for ordinal and binary data, estimated using the
-function \code{auto.correlate()} from the EGAnet package. The network is estimated with the graphical LASSO
+function \code{auto.correlate()} from the EGAnet package. Alternatively, a correlation
+matrix can be supplied as \code{X}, together with the sample size
+(\code{n}). The network is estimated with the graphical LASSO
 (Friedman et al., 2008; Epskamp & Fried, 2018) using the function
 \code{EBICglasso()} from the qgraph package. Prior
 to community detection, a unidimensionality check is conducted with the

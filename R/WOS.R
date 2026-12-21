@@ -9,7 +9,9 @@
 #' @details
 #' The Pearson correlation is used as input for continuous data, and the
 #' polychoric correlation for ordinal and binary data, estimated using the
-#' function \code{auto.correlate()} from the EGAnet package. The network is estimated with the graphical LASSO
+#' function \code{auto.correlate()} from the EGAnet package. Alternatively, a correlation
+#' matrix can be supplied as \code{X}, together with the sample size
+#' (\code{n}). The network is estimated with the graphical LASSO
 #' (Friedman et al., 2008; Epskamp & Fried, 2018) using the function
 #' \code{EBICglasso()} from the qgraph package. Prior
 #' to community detection, a unidimensionality check is conducted with the
@@ -29,7 +31,9 @@
 #' searches again from the split.
 #'
 #' @param X Matrix or data frame. Item responses (continuous, ordinal or
-#'   binary), with one column per item and the item names as column names
+#'   binary), with one column per item and the item names as column names,
+#'   or a correlation matrix of the items, with the item names as column names
+#'   (\code{n} is then required)
 #' @param max_communities Numeric (length = 1). Maximum number of communities
 #'   per item. Defaults to \code{3}
 #' @param budget Numeric (length = 1). Maximum number of \eqn{Q_{ORM}}
@@ -39,6 +43,10 @@
 #' @param plot Boolean (length = 1). Whether to plot the network coloured by
 #'   the WOS community assignment with \code{\link{plotOverlap}}. Defaults to
 #'   \code{TRUE}
+#' @param n Sample size (a whole number of at least 2). Supplying \code{n}
+#'   specifies that \code{X} is a symmetric, positive definite correlation
+#'   matrix. If row names are supplied, they must match the column names in
+#'   order. Leave \code{n = NULL} for item responses.
 #'
 #' @return Returns a list (printed as a summary) containing:
 #' \item{communities}{WOS community assignment, with one character vector of
@@ -113,7 +121,7 @@
 #' fit$communities
 #' }
 #' @export
-WOS <- function(X, max_communities = 3, budget = 2500, seed = 1, plot = TRUE) {
+WOS <- function(X, max_communities = 3, budget = 2500, seed = 1, plot = TRUE, n = NULL) {
   if (!is.numeric(max_communities) || length(max_communities) != 1L || max_communities < 1) {
     stop("max_communities must be a number of at least 1.")
   }
@@ -131,7 +139,7 @@ WOS <- function(X, max_communities = 3, budget = 2500, seed = 1, plot = TRUE) {
             else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE))
               rm(".Random.seed", envir = globalenv()), add = TRUE)
   }
-  fit <- estimate_network(X)
+  fit <- estimate_network(X, n)
   W <- fit$network
   if (!any(W != 0)) {
     return(structure(list(communities = list(), walktrap = list(), network = W,
@@ -162,20 +170,29 @@ print.WOS <- function(x, ...) {
 # 0.5 to 0.25 and 0 while an item has no edges), EGAnet's unidimensionality
 # check (Louvain consensus on the correlation matrix), and the Walktrap
 # algorithm from igraph on the absolute network.
-estimate_network <- function(X) {
-  X <- as.data.frame(X)
-  if (is.null(colnames(X)) || anyDuplicated(colnames(X))) {
-    stop("X needs unique column names.")
+estimate_network <- function(X, n = NULL) {
+  if (!is.null(n)) {
+    if (!is.numeric(n) || length(n) != 1L || !is.null(dim(n)) ||
+        !is.finite(n) || n < 2 || n != floor(n)) {
+      stop("The sample size n must be a whole number of at least 2.")
+    }
+    R <- validate_correlation_matrix(X)
+  } else {
+    if (is_correlation_matrix(X)) stop("Supply the sample size n when X is a correlation matrix.")
+    X <- as.data.frame(X)
+    if (is.null(colnames(X)) || anyDuplicated(colnames(X))) {
+      stop("X needs unique column names.")
+    }
+    n <- nrow(X)
+    R <- suppressMessages(EGAnet::auto.correlate(X))
   }
-  n <- nrow(X)
-  R <- suppressMessages(EGAnet::auto.correlate(X))
   for (gamma in c(0.5, 0.25, 0)) {
     W <- suppressWarnings(qgraph::EBICglasso(R, n, gamma = gamma, lambda.min.ratio = 0.1, verbose = FALSE))
     if (all(colSums(abs(W)) > 0)) break
   }
   W <- as.matrix(W)
   diag(W) <- 0
-  dimnames(W) <- list(colnames(X), colnames(X))
+  dimnames(W) <- list(colnames(R), colnames(R))
   if (any(!is.finite(W))) stop("The estimated network is not finite.")
   unidimensional <- length(unique(suppressMessages(EGAnet::community.unidimensional(R, n = n)))) == 1L
   membership <- if (unidimensional) rep(1, ncol(W)) else walktrap_membership(W)
@@ -183,6 +200,40 @@ estimate_network <- function(X) {
   keep <- !is.na(membership)
   list(network = W, membership = membership, unidimensional = unidimensional,
        walktrap = split(colnames(W)[keep], membership[keep]))
+}
+
+# Detect a missing sample size without treating a supplied matrix as responses.
+is_correlation_matrix <- function(X) {
+  if (!is.matrix(X) && !is.data.frame(X)) return(FALSE)
+  X <- suppressWarnings(as.matrix(X))
+  is.numeric(X) && nrow(X) == ncol(X) && nrow(X) > 1L && !anyNA(X) &&
+    all(abs(diag(X) - 1) < 1e-8) && max(abs(X - t(X))) <= 1e-5 &&
+    all(abs(X) <= 1 + 1e-8)
+}
+
+validate_correlation_matrix <- function(X) {
+  if ((!is.matrix(X) && !is.data.frame(X)) || nrow(X) != ncol(X) || nrow(X) < 2L) {
+    stop("With n supplied, X must be a square correlation matrix. Omit n for item responses.")
+  }
+  R <- as.matrix(X)
+  if (!is.numeric(R) || any(!is.finite(R))) stop("Correlations must be finite numbers.")
+  if (any(abs(diag(R) - 1) > 1e-8)) stop("A correlation matrix must have ones on the diagonal.")
+  if (any(abs(R) > 1 + 1e-8)) stop("Correlations must lie between -1 and 1.")
+  if (max(abs(R - t(R))) > 1e-8) stop("The correlation matrix must be symmetric.")
+
+  if (is.null(colnames(R))) colnames(R) <- rownames(R)
+  labels <- colnames(R)
+  if (is.null(labels) || anyNA(labels) || any(!nzchar(trimws(labels))) || anyDuplicated(labels)) {
+    stop("X needs unique column names.")
+  }
+  if (!is.null(rownames(R)) && !identical(rownames(R), labels)) {
+    stop("Row and column names must match in the same order.")
+  }
+  rownames(R) <- labels
+  tryCatch(chol(R), error = function(e) {
+    stop("The correlation matrix must be positive definite. Check for redundant items or rounding errors.")
+  })
+  R
 }
 
 # Walktrap community assignment as a membership vector. As in EGA, items with

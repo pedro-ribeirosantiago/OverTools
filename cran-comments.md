@@ -7,6 +7,8 @@ This is a new submission.
 0 errors | 0 warnings | 1 note
 
 * This is a new submission.
+* Possibly misspelled words in DESCRIPTION (EBIC, Epskamp, Golino, Modularity,
+  Walktrap, unidimensionality, et al.) are author names and technical terms.
 
 ## Test environments
 
